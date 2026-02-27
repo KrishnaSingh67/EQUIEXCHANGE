@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockLearn — Virtual Trading Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070b14;--surface:#0d1425;--surface2:#131d35;--border:#1e2d50;--accent:#00e5ff;--accent2:#ff6b35;--green:#00ff88;--red:#ff4060;--text:#e2eaff;--muted:#5a6a99;--gold:#ffd700;--warn:#ffb300;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 8px rgba(255,179,0,.3)}50%{box-shadow:0 0 24px rgba(255,179,0,.7)}}
+
+/* ===== AUTH ===== */
+#auth-screen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 35%,rgba(0,229,255,.07) 0%,transparent 65%),var(--bg);}
+.auth-box{width:420px;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:40px;
+  box-shadow:0 40px 80px rgba(0,0,0,.6);animation:fadeUp .4s ease;}
+.auth-logo{font-size:26px;font-weight:800;color:var(--accent);letter-spacing:-1px;text-align:center;margin-bottom:4px;
+  text-shadow:0 0 24px rgba(0,229,255,.4);}
+.auth-logo span{color:var(--accent2);}
+.auth-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:28px;}
+.auth-tabs{display:flex;background:var(--surface2);border-radius:11px;padding:4px;margin-bottom:24px;}
+.auth-tab{flex:1;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);transition:all .2s;}
+.auth-tab.active{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.3);}
+.f-group{margin-bottom:16px;}
+.f-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:7px;}
+.f-input{width:100%;padding:11px 15px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;
+  color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:14px;outline:none;transition:border-color .2s;}
+.f-input:focus{border-color:var(--accent);}
+.auth-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--accent),#0099cc);border:none;border-radius:11px;
+  color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;cursor:pointer;transition:all .2s;margin-top:4px;}
+.auth-btn:hover{box-shadow:0 0 24px rgba(0,229,255,.4);transform:translateY(-1px);}
+.auth-err{background:rgba(255,64,96,.1);border:1px solid rgba(255,64,96,.3);border-radius:9px;padding:11px 15px;
+  font-size:13px;color:var(--red);margin-bottom:14px;display:none;}
+.auth-err.show{display:block;animation:fadeUp .2s ease;}
+.demo-hint{text-align:center;margin-top:12px;font-size:11px;color:var(--muted);line-height:1.6;}
+.demo-hint code{color:var(--accent);font-family:'IBM Plex Mono',monospace;}
+
+/* ===== HEADER ===== */
+#app{display:none;}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;
+  background:rgba(13,20,37,.92);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;backdrop-filter:blur(14px);}
+.logo{font-size:20px;font-weight:800;letter-spacing:-1px;color:var(--accent);text-shadow:0 0 18px rgba(0,229,255,.4);}
+.logo span{color:var(--accent2);}
+.h-right{display:flex;align-items:center;gap:14px;}
+.tok-pill{display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#1a2540,#0d1425);
+  border:1px solid var(--gold);border-radius:28px;padding:7px 16px;font-weight:700;color:var(--gold);font-size:14px;
+  box-shadow:0 0 14px rgba(255,215,0,.12);}
+.user-pill{display:flex;align-items:center;gap:9px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:28px;padding:5px 14px 5px 5px;cursor:pointer;transition:border-color .2s;position:relative;}
+.user-pill:hover{border-color:var(--accent);}
+.u-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#005fa3);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#000;}
+.u-name{font-size:13px;font-weight:700;}
+.u-role{font-size:10px;color:var(--muted);}
+.u-drop{position:absolute;top:calc(100% + 8px);right:0;width:200px;background:var(--surface);border:1px solid var(--border);
+  border-radius:13px;padding:7px;box-shadow:0 20px 40px rgba(0,0,0,.4);display:none;z-index:200;}
+.user-pill:hover .u-drop{display:block;animation:fadeUp .15s ease;}
+.d-item{padding:9px 13px;border-radius:7px;font-size:13px;color:var(--muted);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:9px;}
+.d-item:hover{background:var(--surface2);color:var(--text);}
+.d-item.red:hover{color:var(--red);}
+.d-div{border-top:1px solid var(--border);margin:5px 0;}
+nav{display:flex;gap:3px;}
+nav button{background:transparent;border:none;color:var(--muted);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;
+  padding:7px 14px;border-radius:7px;cursor:pointer;transition:all .2s;}
+nav button:hover,nav button.active{background:var(--surface2);color:var(--accent);}
+
+/* ===== LAYOUT ===== */
+.wrap{max-width:1420px;margin:0 auto;padding:22px 28px;position:relative;z-index:1;}
+.page{display:none;}.page.active{display:block;}
+
+/* ===== TICKER ===== */
+.ticker-wrap{overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:9px 0;margin-bottom:20px;}
+.ticker-track{display:flex;gap:36px;animation:ticker 32s linear infinite;white-space:nowrap;}
+.t-item{display:flex;align-items:center;gap:7px;font-size:12px;font-family:'IBM Plex Mono',monospace;}
+.t-sym{font-weight:700;}.t-px{color:var(--muted);}
+.up{color:var(--green);}.dn{color:var(--red);}
+
+/* ===== NEWS ALERT BANNER ===== */
+.news-alert-bar{display:none;margin-bottom:18px;border-radius:12px;overflow:hidden;animation:fadeUp .3s ease;}
+.news-alert-bar.show{display:block;}
+.nal-inner{display:flex;align-items:center;gap:14px;padding:14px 20px;}
+.nal-icon{font-size:22px;flex-shrink:0;}
+.nal-content{flex:1;}
+.nal-headline{font-size:14px;font-weight:700;margin-bottom:2px;}
+.nal-sub{font-size:12px;opacity:.75;}
+.nal-close{background:none;border:none;color:inherit;font-size:18px;cursor:pointer;opacity:.7;flex-shrink:0;}
+.nal-close:hover{opacity:1;}
+.nal-breaking{background:linear-gradient(135deg,rgba(255,64,96,.15),rgba(255,64,96,.05));border:1px solid rgba(255,64,96,.4);color:var(--red);}
+.nal-warn{background:linear-gradient(135deg,rgba(255,179,0,.15),rgba(255,179,0,.05));border:1px solid rgba(255,179,0,.4);color:var(--warn);}
+.nal-good{background:linear-gradient(135deg,rgba(0,255,136,.12),rgba(0,255,136,.03));border:1px solid rgba(0,255,136,.35);color:var(--green);}
+.nal-info{background:linear-gradient(135deg,rgba(0,229,255,.1),rgba(0,229,255,.03));border:1px solid rgba(0,229,255,.3);color:var(--accent);}
+
+/* ===== STATS ROW ===== */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+.s-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden;transition:border-color .3s;}
+.s-card:hover{border-color:var(--accent);}
+.s-card::after{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.05),transparent 70%);}
+.s-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px;}
+.s-val{font-size:26px;font-weight:800;font-family:'IBM Plex Mono',monospace;}
+.s-val.gold{color:var(--gold);}.s-val.green{color:var(--green);}.s-val.accent{color:var(--accent);}
+.s-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* ===== MAIN SPLIT ===== */
+.main-split{display:grid;grid-template-columns:1fr 340px;gap:18px;}
+
+/* ===== PANEL ===== */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.p-hdr{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.p-title{font-size:15px;font-weight:700;}
+.badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:18px;font-family:'IBM Plex Mono',monospace;letter-spacing:.5px;}
+.b-live{background:rgba(0,255,136,.15);color:var(--green);border:1px solid rgba(0,255,136,.3);}
+.b-live::before{content:'● ';animation:pulse 1s infinite;}
+
+/* ===== TABLE ===== */
+table{width:100%;border-collapse:collapse;}
+thead th{padding:11px 18px;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;text-align:left;border-bottom:1px solid var(--border);}
+tbody tr{border-bottom:1px solid rgba(30,45,80,.5);transition:background .2s;}
+tbody tr:hover{background:var(--surface2);}
+tbody td{padding:12px 18px;font-size:13px;}
+.sn{font-weight:700;}.ss{font-size:11px;color:var(--muted);margin-top:2px;}
+.pc{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;}
+.cc{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;}
+.vc{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+.buy-b,.sel-b{padding:5px 12px;border-radius:7px;border:none;cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;font-size:11px;transition:all .2s;margin-right:3px;}
+.buy-b{background:rgba(0,255,136,.15);color:var(--green);border:1px solid rgba(0,255,136,.3);}
+.buy-b:hover{background:var(--green);color:#000;}
+.sel-b{background:rgba(255,64,96,.15);color:var(--red);border:1px solid rgba(255,64,96,.3);}
+.sel-b:hover{background:var(--red);color:#fff;}
+.sparkline{width:74px;height:28px;}
+
+/* ===== RIGHT PANEL ===== */
+.r-panel{display:flex;flex-direction:column;gap:14px;}
+.tok-card{background:linear-gradient(135deg,#192040,#0d1425);border:1px solid var(--gold);border-radius:14px;padding:22px;box-shadow:0 0 28px rgba(255,215,0,.07);}
+.tok-ttl{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;}
+.tok-big{font-size:44px;font-weight:800;color:var(--gold);font-family:'IBM Plex Mono',monospace;line-height:1;}
+.tok-lbl{font-size:12px;color:var(--muted);margin-top:5px;}
+.tok-bar-bg{background:rgba(255,215,0,.1);border-radius:4px;height:5px;overflow:hidden;margin-top:14px;}
+.tok-bar-fill{background:linear-gradient(90deg,var(--gold),var(--accent2));height:100%;border-radius:4px;transition:width .5s;}
+.tok-bar-lbl{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:5px;}
+.port-item{padding:11px 22px;border-bottom:1px solid rgba(30,45,80,.5);display:flex;justify-content:space-between;align-items:center;}
+.port-item:last-child{border-bottom:none;}
+.pi-sym{font-weight:700;font-size:13px;}.pi-qty{font-size:11px;color:var(--muted);}
+.pi-val{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;}
+.pi-pnl{font-size:11px;font-family:'IBM Plex Mono',monospace;}
+
+/* ===== NEWS PAGE ===== */
+.news-layout{display:grid;grid-template-columns:1fr 320px;gap:18px;}
+.news-feed{display:flex;flex-direction:column;gap:14px;}
+.news-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.news-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 12px 30px rgba(0,0,0,.3);}
+.news-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.news-card.breaking::before{background:var(--red);}
+.news-card.bullish::before{background:var(--green);}
+.news-card.bearish::before{background:var(--red);}
+.news-card.neutral::before{background:var(--accent);}
+.news-card.warning::before{background:var(--warn);}
+.nc-meta{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.nc-source{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+.nc-time{font-size:11px;color:var(--muted);}
+.nc-tag{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;font-family:'IBM Plex Mono',monospace;}
+.tag-break{background:rgba(255,64,96,.15);color:var(--red);}
+.tag-bull{background:rgba(0,255,136,.12);color:var(--green);}
+.tag-bear{background:rgba(255,64,96,.12);color:var(--red);}
+.tag-neut{background:rgba(0,229,255,.1);color:var(--accent);}
+.tag-warn{background:rgba(255,179,0,.13);color:var(--warn);}
+.nc-title{font-size:16px;font-weight:700;margin-bottom:7px;line-height:1.4;}
+.nc-body{font-size:13px;color:var(--muted);line-height:1.7;}
+.nc-stocks{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;}
+.nc-stock-tag{font-size:11px;font-weight:700;padding:3px 9px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-family:'IBM Plex Mono',monospace;cursor:pointer;transition:all .2s;}
+.nc-stock-tag:hover{border-color:var(--accent);color:var(--accent);}
+
+/* Alerts sidebar */
+.alerts-panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.alert-item{padding:14px 18px;border-bottom:1px solid rgba(30,45,80,.5);position:relative;padding-left:14px;}
+.alert-item:last-child{border-bottom:none;}
+.alert-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.ai-b::before{background:var(--red);}.ai-w::before{background:var(--warn);}.ai-g::before{background:var(--green);}.ai-i::before{background:var(--accent);}
+.ai-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.ai-icon{font-size:16px;}.ai-time{font-size:10px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+.ai-msg{font-size:12px;line-height:1.6;color:var(--text);}
+.ai-sym{font-weight:700;color:var(--accent);}
+.alert-count{background:var(--red);color:#fff;font-size:10px;font-weight:800;border-radius:10px;padding:1px 7px;min-width:18px;text-align:center;display:inline-block;}
+
+/* ===== LEARN ===== */
+.learn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.lc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;cursor:pointer;transition:all .3s;}
+.lc:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 16px 36px rgba(0,0,0,.3);}
+.lc-icon{font-size:32px;margin-bottom:14px;}
+.lc-title{font-size:16px;font-weight:700;margin-bottom:7px;}
+.lc-desc{font-size:12px;color:var(--muted);line-height:1.6;}
+.lc-lvl{display:inline-block;margin-top:10px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:18px;}
+.lv-b{background:rgba(0,255,136,.1);color:var(--green);}
+.lv-i{background:rgba(0,229,255,.1);color:var(--accent);}
+.lv-a{background:rgba(255,107,53,.1);color:var(--accent2);}
+.learn-content{display:none;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;margin-top:18px;}
+.learn-content.open{display:block;animation:fadeUp .3s ease;}
+.learn-content h2{font-size:22px;font-weight:800;margin-bottom:14px;}
+.learn-content p{color:#a0b4d0;line-height:1.8;margin-bottom:14px;}
+.hbox{background:rgba(0,229,255,.05);border-left:3px solid var(--accent);padding:14px 18px;border-radius:0 9px 9px 0;margin:14px 0;font-size:13px;line-height:1.7;}
+.cl-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:9px 18px;border-radius:9px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;margin-top:14px;}
+
+/* ===== HISTORY ===== */
+.h-row{display:grid;grid-template-columns:100px 70px 1fr 80px 110px 90px;padding:13px 22px;border-bottom:1px solid rgba(30,45,80,.5);font-size:12px;align-items:center;}
+.h-row.hdr{color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;}
+.typ{padding:3px 9px;border-radius:5px;font-weight:700;font-size:10px;display:inline-block;}
+.t-buy{background:rgba(0,255,136,.15);color:var(--green);}
+.t-sell{background:rgba(255,64,96,.15);color:var(--red);}
+
+/* ===== MODAL ===== */
+.m-ov{display:none;position:fixed;inset:0;background:rgba(7,11,20,.88);backdrop-filter:blur(10px);z-index:200;align-items:center;justify-content:center;}
+.m-ov.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;width:390px;animation:fadeUp .3s ease;}
+.m-title{font-size:19px;font-weight:800;margin-bottom:22px;}
+.m-sinfo{background:var(--surface2);border-radius:11px;padding:15px;margin-bottom:18px;}
+.m-sname{font-size:17px;font-weight:700;}
+.m-sprice{font-size:26px;font-weight:800;font-family:'IBM Plex Mono',monospace;color:var(--accent);margin-top:3px;}
+.cost-box{background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.2);border-radius:9px;padding:13px 15px;margin-bottom:18px;font-family:'IBM Plex Mono',monospace;}
+.cr{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;color:var(--muted);}
+.cr.tot{color:var(--text);font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:7px;margin-top:7px;}
+.m-btns{display:flex;gap:10px;}
+.m-confirm{flex:1;padding:13px;border:none;border-radius:11px;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;cursor:pointer;transition:all .2s;}
+.m-buy{background:var(--green);color:#000;}.m-buy:hover{box-shadow:0 0 18px rgba(0,255,136,.4);}
+.m-sell{background:var(--red);color:#fff;}.m-sell:hover{box-shadow:0 0 18px rgba(255,64,96,.4);}
+.m-cancel{flex:0.45;padding:13px;background:transparent;border:1px solid var(--border);border-radius:11px;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;cursor:pointer;transition:all .2s;}
+.m-cancel:hover{border-color:var(--text);color:var(--text);}
+.m-msg{font-size:12px;color:var(--muted);text-align:center;margin-top:10px;}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--surface2);border:1px solid var(--border);border-radius:11px;
+  padding:14px 22px;font-size:13px;font-weight:600;z-index:500;box-shadow:0 16px 36px rgba(0,0,0,.3);display:none;}
+.toast.ok{border-color:var(--green);color:var(--green);}
+.toast.er{border-color:var(--red);color:var(--red);}
+.toast.wn{border-color:var(--warn);color:var(--warn);}
+.toast.show{display:block;animation:fadeUp .3s ease;}
+
+/* ALERT TOAST (news popup) */
+.alert-toast{position:fixed;top:80px;right:20px;width:340px;border-radius:14px;padding:16px 18px;
+  z-index:600;box-shadow:0 20px 50px rgba(0,0,0,.5);display:none;animation:slideIn .4s ease;}
+.alert-toast.show{display:block;}
+.at-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.at-icon{font-size:22px;flex-shrink:0;}
+.at-title{font-size:14px;font-weight:700;line-height:1.3;}
+.at-close{background:none;border:none;font-size:16px;cursor:pointer;opacity:.6;flex-shrink:0;}
+.at-close:hover{opacity:1;}
+.at-body{font-size:12px;opacity:.8;line-height:1.6;}
+.at-b{background:linear-gradient(135deg,#2a0d12,#1a0809);border:1px solid rgba(255,64,96,.5);color:var(--red);animation:glowPulse 2s infinite;}
+.at-w{background:linear-gradient(135deg,#2a1f00,#1a1200);border:1px solid rgba(255,179,0,.4);color:var(--warn);}
+.at-g{background:linear-gradient(135deg,#002a14,#001a0d);border:1px solid rgba(0,255,136,.35);color:var(--green);}
+.at-i{background:linear-gradient(135deg,#002a2e,#001a1f);border:1px solid rgba(0,229,255,.3);color:var(--accent);}
+
+@media(max-width:900px){.stats-row{grid-template-columns:1fr 1fr;}.main-split{grid-template-columns:1fr;}.news-layout{grid-template-columns:1fr;}.learn-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ====== AUTH (user-facing login only — JWT handled silently in backend layer) ====== -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">Stock<span>Learn</span></div>
+    <div class="auth-sub">Virtual Trading Academy — Learn without real risk</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchTab('register')">Register</div>
+    </div>
+    <div id="auth-err" class="auth-err"></div>
+    <div id="login-form">
+      <div class="f-group"><label class="f-label">Email</label><input class="f-input" id="l-email" type="email" value="demo@stocklearn.io" placeholder="you@example.com"></div>
+      <div class="f-group"><label class="f-label">Password</label><input class="f-input" id="l-pass" type="password" value="demo1234" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="auth-btn" onclick="doLogin()">Sign In →</button>
+      <p class="demo-hint">Demo: <code>demo@stocklearn.io</code> / <code>demo1234</code></p>
+    </div>
+    <div id="reg-form" style="display:none">
+      <div class="f-group"><label class="f-label">Username</label><input class="f-input" id="r-name" type="text" placeholder="TraderJoe"></div>
+      <div class="f-group"><label class="f-label">Email</label><input class="f-input" id="r-email" type="email" placeholder="you@example.com"></div>
+      <div class="f-group"><label class="f-label">Password</label><input class="f-input" id="r-pass" type="password" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')doRegister()"></div>
+      <button class="auth-btn" onclick="doRegister()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== APP ====== -->
+<div id="app">
+  <header>
+    <div class="logo">Stock<span>Learn</span></div>
+    <nav>
+      <button class="active" onclick="nav('dashboard',this)">📊 Dashboard</button>
+      <button onclick="nav('markets',this)">📈 Markets</button>
+      <button onclick="nav('news',this)">📰 News <span id="alert-count" class="alert-count" style="display:none">0</span></button>
+      <button onclick="nav('learn',this)">🎓 Learn</button>
+      <button onclick="nav('history',this)">📋 History</button>
+    </nav>
+    <div class="h-right">
+      <div class="tok-pill">🪙 <span id="h-tok">10</span> Tokens</div>
+      <div class="user-pill">
+        <div class="u-av" id="h-av">?</div>
+        <div><div class="u-name" id="h-nm">User</div><div class="u-role">Learner</div></div>
+        <div class="u-drop">
+          <div class="d-item" onclick="nav('news',null)">📰 Market News</div>
+          <div class="d-div"></div>
+          <div class="d-item red" onclick="doLogout()">🚪 Sign Out</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap" style="padding-bottom:0">
+    <!-- Live news alert banner -->
+    <div id="news-alert-bar" class="news-alert-bar">
+      <div class="nal-inner">
+        <div class="nal-icon" id="nal-icon">📢</div>
+        <div class="nal-content">
+          <div class="nal-headline" id="nal-headline">Market Alert</div>
+          <div class="nal-sub" id="nal-sub"></div>
+        </div>
+        <button class="nal-close" onclick="dismissAlertBar()">✕</button>
+      </div>
+    </div>
+    <div class="ticker-wrap"><div class="ticker-track" id="ticker"></div></div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-row">
+        <div class="s-card"><div class="s-label">Virtual Tokens</div><div class="s-val gold" id="s-tok">10</div><div class="s-sub">Remaining to trade</div></div>
+        <div class="s-card"><div class="s-label">Portfolio Value</div><div class="s-val green" id="s-portval">$0.00</div><div class="s-sub" id="s-pnl">P&L: $0.00</div></div>
+        <div class="s-card"><div class="s-label">Total Trades</div><div class="s-val accent" id="s-trades">0</div><div class="s-sub">All time</div></div>
+        <div class="s-card"><div class="s-label">Market Alerts</div><div class="s-val" id="s-alerts" style="color:var(--warn)">0</div><div class="s-sub">Unread news</div></div>
+      </div>
+      <div class="main-split">
+        <div>
+          <div class="panel">
+            <div class="p-hdr"><span class="p-title">Live Market</span><span class="badge b-live">LIVE</span></div>
+            <table><thead><tr><th>Stock</th><th>Price</th><th>Change</th><th>Volume</th><th>Trend</th><th>Action</th></tr></thead>
+            <tbody id="market-tbody"></tbody></table>
+          </div>
+        </div>
+        <div class="r-panel">
+          <div class="tok-card">
+            <div class="tok-ttl">🪙 Token Balance</div>
+            <div class="tok-big" id="tok-big">10</div>
+            <div class="tok-lbl">Virtual Learning Tokens</div>
+            <div class="tok-bar-bg"><div class="tok-bar-fill" id="tok-bar" style="width:100%"></div></div>
+            <div class="tok-bar-lbl"><span id="tok-used">0 used</span><span>10 total</span></div>
+          </div>
+          <div class="panel" style="flex:1">
+            <div class="p-hdr"><span class="p-title">My Holdings</span></div>
+            <div id="port-list"><div style="padding:28px;text-align:center;color:var(--muted);font-size:13px;">No holdings yet.<br>Buy stocks with your tokens!</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MARKETS -->
+    <div class="page" id="page-markets">
+      <div class="panel">
+        <div class="p-hdr"><span class="p-title">All Markets</span><span class="badge b-live">LIVE</span></div>
+        <table><thead><tr><th>Stock</th><th>Price</th><th>Change</th><th>High</th><th>Low</th><th>Volume</th><th>Action</th></tr></thead>
+        <tbody id="mkts-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- NEWS -->
+    <div class="page" id="page-news">
+      <div class="news-layout">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div style="font-size:18px;font-weight:800;">Market News & Alerts</div>
+            <div style="display:flex;gap:8px;" id="news-filters">
+              <button class="badge" style="cursor:pointer;padding:6px 12px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;font-family:'Syne',sans-serif;" onclick="filterNews('all',this)">All</button>
+              <button class="badge" style="cursor:pointer;padding:6px 12px;background:rgba(255,64,96,.1);border:1px solid rgba(255,64,96,.3);color:var(--red);border-radius:8px;font-family:'Syne',sans-serif;" onclick="filterNews('breaking',this)">🔴 Breaking</button>
+              <button class="badge" style="cursor:pointer;padding:6px 12px;background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.25);color:var(--green);border-radius:8px;font-family:'Syne',sans-serif;" onclick="filterNews('bullish',this)">📈 Bullish</button>
+              <button class="badge" style="cursor:pointer;padding:6px 12px;background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.3);color:var(--warn);border-radius:8px;font-family:'Syne',sans-serif;" onclick="filterNews('warning',this)">⚠️ Warning</button>
+            </div>
+          </div>
+          <div class="news-feed" id="news-feed"></div>
+        </div>
+        <div>
+          <div class="alerts-panel">
+            <div class="p-hdr"><span class="p-title">⚡ Live Alerts</span><span id="unread-badge" class="badge" style="background:rgba(255,64,96,.15);color:var(--red);border:1px solid rgba(255,64,96,.3);">0 new</span></div>
+            <div id="alerts-list"><div style="padding:20px;text-align:center;color:var(--muted);font-size:12px;">No alerts yet</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEARN -->
+    <div class="page" id="page-learn">
+      <div class="learn-grid" id="learn-grid"></div>
+      <div class="learn-content" id="learn-content"></div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="panel">
+        <div class="p-hdr"><span class="p-title">Trade History</span></div>
+        <div class="h-row hdr"><div>Time</div><div>Type</div><div>Stock</div><div>Qty</div><div>Price</div><div>Tokens</div></div>
+        <div id="hist-list"><div style="padding:28px;text-align:center;color:var(--muted);">No trades yet.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TRADE MODAL -->
+<div class="m-ov" id="trade-modal">
+  <div class="modal">
+    <div class="m-title" id="m-title">Buy Stock</div>
+    <div class="m-sinfo"><div class="m-sname" id="m-name">AAPL</div><div class="m-sprice" id="m-price">$0.00</div></div>
+    <div class="f-group"><label class="f-label">Quantity (shares)</label><input type="number" class="f-input" id="qty" min="1" value="1" oninput="updCost()"></div>
+    <div class="cost-box">
+      <div class="cr"><span>Price/share</span><span id="c-unit">$0</span></div>
+      <div class="cr"><span>Quantity</span><span id="c-qty">1</span></div>
+      <div class="cr tot"><span>Total</span><span id="c-tot">$0</span></div>
+      <div class="cr" style="margin-top:7px"><span>Tokens required</span><span id="c-tok" style="color:var(--gold)">1 🪙</span></div>
+    </div>
+    <div class="m-btns">
+      <button class="m-confirm" id="m-confirm" onclick="execTrade()">Buy</button>
+      <button class="m-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+    <div class="m-msg" id="m-msg"></div>
+  </div>
+</div>
+
+<!-- TOAST & ALERT TOAST -->
+<div class="toast" id="toast"></div>
+<div class="alert-toast" id="alert-toast">
+  <div class="at-top">
+    <div class="at-icon" id="at-icon">📢</div>
+    <div class="at-title" id="at-title"></div>
+    <button class="at-close" onclick="closeAlertToast()">✕</button>
+  </div>
+  <div class="at-body" id="at-body"></div>
+</div>
+
+<script>
+/* =========================================================
+   BACKEND LAYER — runs silently, never exposed in the UI
+   Simulates an Express/JWT middleware stack:
+     POST /api/auth/login    → issues JWT
+     POST /api/auth/register → creates user, issues JWT
+     middleware verifyToken  → validates JWT on every API call
+     GET  /api/stocks        → protected
+     POST /api/trade         → protected
+   ========================================================= */
+const Backend = (() => {
+  // --- Config (would be in .env on real server) ---
+  const SECRET = 'sl_backend_secret_xK9pQ2mZ';
+  const ISSUER  = 'stocklearn-api';
+  const TTL_SEC = 30 * 60; // 30 min
+
+  // --- In-memory "SQL" tables ---
+  const _users     = new Map(); // userId → user row
+  const _sessions  = new Map(); // token  → payload (server-side store)
+  const _userData  = new Map(); // userId → {tokens, portfolio, trades}
+
+  // Seed demo user
+  const DEMO_ID = 'u_demo';
+  _users.set('demo@stocklearn.io', { id:DEMO_ID, name:'DemoTrader', email:'demo@stocklearn.io', _pwdhash:'demo1234', role:'learner', created: Date.now() });
+  _userData.set(DEMO_ID, { tokens:10, portfolio:[], trades:[] });
+
+  // --- Crypto (SubtleCrypto HMAC-SHA256) ---
+  const enc = s => new TextEncoder().encode(s);
+  async function hmac(data) {
+    const key = await crypto.subtle.importKey('raw', enc(SECRET), {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
+    const sig  = await crypto.subtle.sign('HMAC', key, enc(data));
+    return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  const b64u = {
+    enc: o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+    dec: s => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/') + '=='.slice(0,(4-(s.length%4))%4)))))
+  };
+
+  // --- JWT sign ---
+  async function _sign(payload) {
+    const hdr = b64u.enc({alg:'HS256',typ:'JWT'});
+    const pay = b64u.enc(payload);
+    const sig  = await hmac(`${hdr}.${pay}`);
+    return `${hdr}.${pay}.${sig}`;
+  }
+
+  // --- JWT verify middleware (runs on every protected call) ---
+  async function _verify(token) {
+    if(!token) return null;
+    const parts = token.split('.');
+    if(parts.length !== 3) return null;
+    const [h,p,s] = parts;
+    const expected = await hmac(`${h}.${p}`);
+    if(expected !== s) return null;           // signature mismatch → 401
+    const payload = b64u.dec(p);
+    if(payload.exp < Math.floor(Date.now()/1000)) return null; // expired → 401
+    if(payload.iss !== ISSUER) return null;
+    return payload;
+  }
+
+  // --- password check (would be bcrypt on real server) ---
+  function _checkPwd(plain, hash) { return plain === hash; }
+  function _hashPwd(plain) { return plain; } // simplified for browser
+
+  // --- Public "API" endpoints ---
+  return {
+    // POST /api/auth/login
+    async login(email, password) {
+      const user = _users.get(email);
+      if(!user || !_checkPwd(password, user._pwdhash))
+        return { ok:false, status:401, error:'Invalid credentials' };
+      const now = Math.floor(Date.now()/1000);
+      const token = await _sign({ sub:user.id, name:user.name, email:user.email, role:user.role, iat:now, exp:now+TTL_SEC, iss:ISSUER });
+      _sessions.set(token, { userId:user.id, exp:now+TTL_SEC });
+      return { ok:true, token, user:{ id:user.id, name:user.name, email:user.email, role:user.role } };
+    },
+
+    // POST /api/auth/register
+    async register(name, email, password) {
+      if(_users.has(email)) return { ok:false, status:409, error:'Email already registered' };
+      const id = `u_${Date.now()}`;
+      const user = { id, name, email, _pwdhash:_hashPwd(password), role:'learner', created:Date.now() };
+      _users.set(email, user);
+      _userData.set(id, { tokens:10, portfolio:[], trades:[] });
+      const now = Math.floor(Date.now()/1000);
+      const token = await _sign({ sub:id, name, email, role:'learner', iat:now, exp:now+TTL_SEC, iss:ISSUER });
+      _sessions.set(token, { userId:id, exp:now+TTL_SEC });
+      return { ok:true, token, user:{ id, name, email, role:'learner' } };
+    },
+
+    // POST /api/auth/refresh
+    async refresh(token) {
+      const payload = await _verify(token);
+      if(!payload) return { ok:false, status:401, error:'Invalid or expired token' };
+      _sessions.delete(token); // revoke old
+      const now = Math.floor(Date.now()/1000);
+      const newToken = await _sign({ sub:payload.sub, name:payload.name, email:payload.email, role:payload.role, iat:now, exp:now+TTL_SEC, iss:ISSUER });
+      _sessions.set(newToken, { userId:payload.sub, exp:now+TTL_SEC });
+      return { ok:true, token:newToken, user:{ id:payload.sub, name:payload.name, email:payload.email, role:payload.role } };
+    },
+
+    // DELETE /api/auth/logout
+    async logout(token) {
+      _sessions.delete(token); // revoke server-side
+      return { ok:true };
+    },
+
+    // GET /api/user/data  (protected)
+    async getUserData(token) {
+      const payload = await _verify(token);
+      if(!payload) return { ok:false, status:401, error:'Unauthorized' };
+      const data = _userData.get(payload.sub) || { tokens:10, portfolio:[], trades:[] };
+      return { ok:true, data };
+    },
+
+    // POST /api/trade  (protected — JWT middleware runs first)
+    async trade(token, { symbol, action, qty, price }) {
+      // ── JWT middleware ──
+      const payload = await _verify(token);
+      if(!payload) return { ok:false, status:401, error:'JWT verification failed — unauthorized' };
+      // ── Business logic ──
+      const data = _userData.get(payload.sub);
+      const tokCost = Math.ceil(qty / 5);
+      if(action === 'buy') {
+        if(data.tokens < tokCost) return { ok:false, status:400, error:`Insufficient tokens (need ${tokCost}, have ${data.tokens})` };
+        const h = data.portfolio.find(p=>p.symbol===symbol);
+        if(h) { h.avg_price=(h.qty*h.avg_price+qty*price)/(h.qty+qty); h.qty+=qty; }
+        else    data.portfolio.push({ symbol, qty, avg_price:price });
+        data.tokens -= tokCost;
+        data.trades.unshift({ id:Date.now(), symbol, type:'BUY', qty, price, tok:tokCost, ts:new Date().toISOString() });
+      } else {
+        const h = data.portfolio.find(p=>p.symbol===symbol);
+        if(!h || h.qty<qty) return { ok:false, status:400, error:'Insufficient shares' };
+        h.qty -= qty;
+        if(h.qty===0) data.portfolio.splice(data.portfolio.indexOf(h),1);
+        data.tokens = Math.min(10, data.tokens + Math.max(1, Math.floor(tokCost/2)));
+        data.trades.unshift({ id:Date.now(), symbol, type:'SELL', qty, price, tok:0, ts:new Date().toISOString() });
+      }
+      _userData.set(payload.sub, data);
+      return { ok:true, data };
+    },
+
+    // Token expiry time (for internal session management)
+    async getExpiry(token) {
+      const p = await _verify(token);
+      return p ? p.exp : null;
+    }
+  };
+})();
+
+/* =========================================================
+   FRONTEND STATE & UI  (never touches JWT directly)
+   All data flows through Backend.* API calls
+   ========================================================= */
+let _token = null;  // stored privately, never rendered
+let _user  = null;
+let _texp  = 0;
+let _priceIv = null, _timerIv = null, _newsIv = null;
+let _alertCount = 0;
+let _newsItems = [];
+let _alerts = [];
+
+// ── Persist session (token stored in memory + sessionStorage for refresh) ──
+function _saveSession(token) { _token=token; try{ sessionStorage.setItem('_sl',token); }catch(e){} }
+function _clearSession()     { _token=null;  try{ sessionStorage.removeItem('_sl'); }catch(e){} }
+function _loadSession()      { try{ return sessionStorage.getItem('_sl'); }catch(e){ return null; } }
+
+// ── Auth ──
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  const res = await Backend.login(email, pass);
+  if(!res.ok) { authErr(res.error); return; }
+  _saveSession(res.token);
+  _user = res.user;
+  _texp = await Backend.getExpiry(res.token);
+  await _launch();
+}
+
+async function doRegister() {
+  const name  = document.getElementById('r-name').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const pass  = document.getElementById('r-pass').value;
+  if(!name||!email||!pass) { authErr('All fields required'); return; }
+  if(pass.length<6) { authErr('Password must be at least 6 characters'); return; }
+  const res = await Backend.register(name, email, pass);
+  if(!res.ok) { authErr(res.error); return; }
+  _saveSession(res.token);
+  _user = res.user;
+  _texp = await Backend.getExpiry(res.token);
+  await _launch();
+}
+
+async function doLogout() {
+  if(_token) await Backend.logout(_token);
+  _clearSession();
+  _user=null; _token=null;
+  if(_priceIv) clearInterval(_priceIv);
+  if(_timerIv) clearInterval(_timerIv);
+  if(_newsIv)  clearInterval(_newsIv);
+  DB.portfolio=[]; DB.trades=[]; DB.tokens=10;
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  toast('Signed out','ok');
+}
+
+async function _launch() {
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  const init = _user.name.substring(0,2).toUpperCase();
+  document.getElementById('h-av').textContent = init;
+  document.getElementById('h-nm').textContent = _user.name;
+
+  // Load user data via protected API call
+  const r = await Backend.getUserData(_token);
+  if(!r.ok) { doLogout(); return; }
+  DB.tokens    = r.data.tokens;
+  DB.portfolio = r.data.portfolio;
+  DB.trades    = r.data.trades;
+
+  renderTicker(); renderMarketTable(); renderMarketsPage();
+  renderPortfolio(); renderLearnPage(); updateStats();
+  startPrices(); startTimer(); startNews();
+}
+
+// ── Auto-login ──
+(async()=>{
+  const saved = _loadSession();
+  if(!saved) return;
+  const exp = await Backend.getExpiry(saved);
+  if(!exp) { _clearSession(); return; }
+  // fetch user info from token payload (decode only — no signature check needed client-side)
+  try {
+    const p = saved.split('.')[1];
+    const payload = JSON.parse(decodeURIComponent(escape(atob(p.replace(/-/g,'+').replace(/_/g,'/') + '=='.slice(0,(4-(p.length%4))%4)))));
+    _token = saved;
+    _user  = { id:payload.sub, name:payload.name, email:payload.email, role:payload.role };
+    _texp  = exp;
+    await _launch();
+  } catch { _clearSession(); }
+})();
+
+/* =========================================================
+   STOCK DATA & SIMULATION
+   ========================================================= */
+const DB = {
+  tokens:10, portfolio:[], trades:[],
+  stocks:[
+    {symbol:'AAPL',name:'Apple Inc.',sector:'Technology',price:182.5,vol:52481,change:1.2},
+    {symbol:'TSLA',name:'Tesla Inc.',sector:'Auto/EV',price:248.7,vol:38920,change:-2.1},
+    {symbol:'GOOGL',name:'Alphabet Inc.',sector:'Technology',price:141.2,vol:20340,change:0.8},
+    {symbol:'AMZN',name:'Amazon.com',sector:'E-Commerce',price:178.9,vol:31200,change:1.5},
+    {symbol:'MSFT',name:'Microsoft',sector:'Technology',price:415.6,vol:18700,change:0.3},
+    {symbol:'NVDA',name:'NVIDIA Corp',sector:'Semiconductors',price:875.3,vol:42100,change:3.2},
+    {symbol:'META',name:'Meta Platforms',sector:'Social Media',price:502.1,vol:14300,change:-0.7},
+    {symbol:'NFLX',name:'Netflix Inc.',sector:'Streaming',price:628.4,vol:5800,change:1.1},
+    {symbol:'JPM', name:'JPMorgan Chase',sector:'Finance',price:196.8,vol:9200,change:0.5},
+    {symbol:'DIS', name:'Walt Disney Co.',sector:'Entertainment',price:112.3,vol:11400,change:-1.3},
+  ].map(s=>({...s,history:Array.from({length:20},()=>s.price*(0.97+Math.random()*.06)),high:s.price*1.02,low:s.price*.98}))
+};
+
+function startPrices() {
+  if(_priceIv) clearInterval(_priceIv);
+  _priceIv = setInterval(()=>{
+    DB.stocks.forEach(s=>{
+      s.price = Math.max(1, s.price+(Math.random()-.49)*.9);
+      s.change= Math.max(-15,Math.min(15,s.change+(Math.random()-.5)*.12));
+      s.high  = Math.max(s.high, s.price);
+      s.low   = Math.min(s.low, s.price);
+      s.history.push(s.price); if(s.history.length>30) s.history.shift();
+    });
+    renderTicker(); renderMarketTable(); renderMarketsPage(); renderPortfolio(); updateStats();
+  }, 2000);
+}
+
+/* =========================================================
+   NEWS ENGINE — generates market alerts & news
+   ========================================================= */
+const NEWS_TEMPLATES = [
+  { type:'breaking', icon:'🚨', tag:'BREAKING',
+    titles:['Fed Signals Emergency Rate Hike Amid Inflation Surge','Major Bank Reports Unexpected Losses — Shares Plunge','Circuit Breaker Triggered: Market Halted for 15 Minutes','SEC Launches Probe Into Insider Trading at Major Hedge Fund'],
+    bodies:['Trading desks scrambling as central bank policy shift hits all sectors hard.','Analysts revise earnings estimates downward for the entire financial sector.','Volatility index spikes to highest level since 2020 financial crisis.','Regulatory action expected to dampen activity across major indices.'],
+    stocks:['JPM','AMZN','MSFT','GOOGL'], affect:'negative' },
+  { type:'bullish', icon:'📈', tag:'BULLISH',
+    titles:['NVIDIA Posts Record Revenue — AI Boom Continues','Apple Announces $90B Buyback Program','Strong Jobs Data Fuels Market Rally','Tech Sector Outperforms as Earnings Season Begins'],
+    bodies:['Data center demand continues to drive exceptional semiconductor growth.','Board authorizes largest capital return program in company history.','Unemployment falls to lowest level in 3 years, consumer confidence surges.','Wall Street upgrades major tech names ahead of blockbuster earnings season.'],
+    stocks:['NVDA','AAPL','MSFT','GOOGL','META'], affect:'positive' },
+  { type:'warning', icon:'⚠️', tag:'WARNING',
+    titles:['Tesla Deliveries Miss Estimates Sharply','Rising Treasury Yields Put Pressure on Growth Stocks','China Slowdown Could Impact Global Supply Chains','Oil Prices Spike — Transportation Costs May Rise'],
+    bodies:['EV demand softening in key markets as competition intensifies.','10-year yield reaches 5.2%, highest since 2007, impacting valuations.','Export data from Asia signals potential disruption in global trade flows.','Energy sector volatility likely to ripple across consumer discretionary.'],
+    stocks:['TSLA','AMZN','NFLX','DIS'], affect:'negative' },
+  { type:'neutral', icon:'📋', tag:'ANALYSIS',
+    titles:['Analysts Mixed on Big Tech Outlook for Q4','Housing Data Shows Continued Cooling','Fed Meeting Minutes Released — No Surprises','Retail Sales Data Beats Expectations Narrowly'],
+    bodies:['Diverging opinions on AI monetization timelines create uncertainty.','Mortgage rates remain elevated but market stabilization signals emerging.','Minutes confirm patient stance on rate policy as inflation gradually eases.','Consumer spending remains resilient despite higher borrowing costs.'],
+    stocks:['AAPL','MSFT','AMZN','GOOGL'], affect:'neutral' },
+];
+
+function generateNews() {
+  const tpl = NEWS_TEMPLATES[Math.floor(Math.random()*NEWS_TEMPLATES.length)];
+  const idx  = Math.floor(Math.random()*tpl.titles.length);
+  const syms = tpl.stocks.sort(()=>Math.random()-.5).slice(0,Math.floor(Math.random()*2)+1);
+  const sources = ['Reuters','Bloomberg','WSJ','CNBC','MarketWatch','FT'];
+  const src = sources[Math.floor(Math.random()*sources.length)];
+  const now = new Date();
+  return {
+    id: Date.now() + Math.random(),
+    type: tpl.type,
+    icon: tpl.icon,
+    tag: tpl.tag,
+    headline: tpl.titles[idx],
+    body: tpl.bodies[idx],
+    symbols: syms,
+    source: src,
+    affect: tpl.affect,
+    time: `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`,
+    read: false
+  };
+}
+
+function generateAlert(news) {
+  return {
+    id: Date.now(),
+    type: news.type,
+    icon: news.icon,
+    msg: news.headline,
+    sym: news.symbols[0] || '',
+    time: news.time,
+    cls: news.type==='breaking'?'ai-b':news.type==='bullish'?'ai-g':news.type==='warning'?'ai-w':'ai-i'
+  };
+}
+
+function startNews() {
+  if(_newsIv) clearInterval(_newsIv);
+  // Initial news
+  for(let i=0;i<5;i++) {
+    const n = generateNews();
+    n.time = `${(new Date().getHours()-Math.floor(Math.random()*3)).toString().padStart(2,'0')}:${Math.floor(Math.random()*60).toString().padStart(2,'0')}`;
+    _newsItems.unshift(n);
+  }
+  renderNews();
+
+  // New news every 20–40 seconds
+  _newsIv = setInterval(()=>{
+    const news = generateNews();
+    _newsItems.unshift(news);
+    if(_newsItems.length>30) _newsItems.pop();
+
+    const alert = generateAlert(news);
+    _alerts.unshift(alert);
+    if(_alerts.length>20) _alerts.pop();
+    _alertCount++;
+
+    renderNews();
+    renderAlerts();
+    updateAlertBadge();
+
+    // Show alert banner
+    showAlertBar(news);
+
+    // Show alert toast
+    showAlertToast(news);
+
+    // Impact prices
+    if(news.affect !== 'neutral') {
+      news.symbols.forEach(sym=>{
+        const s=DB.stocks.find(x=>x.symbol===sym);
+        if(s){ const bump=(Math.random()*.03+.01)*(news.affect==='positive'?1:-1); s.change+=bump*100; s.price=Math.max(1,s.price*(1+bump)); }
+      });
+    }
+  }, (Math.random()*20000)+20000); // 20–40s
+}
+
+function renderNews(filter='all') {
+  const feed = document.getElementById('news-feed');
+  let items = filter==='all' ? _newsItems : _newsItems.filter(n=>n.type===filter);
+  if(!items.length){ feed.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted);">No news yet. Market opens soon.</div>'; return; }
+  feed.innerHTML = items.map(n=>`
+    <div class="news-card ${n.type}">
+      <div class="nc-meta">
+        <span class="nc-source">${n.source}</span>
+        <span class="nc-time">🕐 ${n.time}</span>
+        <span class="nc-tag tag-${n.type==='breaking'?'break':n.type==='bullish'?'bull':n.type==='warning'?'warn':'neut'}">${n.icon} ${n.tag}</span>
+      </div>
+      <div class="nc-title">${n.headline}</div>
+      <div class="nc-body">${n.body}</div>
+      ${n.symbols.length?`<div class="nc-stocks">${n.symbols.map(s=>`<span class="nc-stock-tag" onclick="openModal('${s}','buy')">${s}</span>`).join('')}</div>`:''}
+    </div>`).join('');
+}
+
+function renderAlerts() {
+  const el = document.getElementById('alerts-list');
+  if(!_alerts.length){ el.innerHTML='<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px;">No alerts yet</div>'; return; }
+  el.innerHTML = _alerts.map(a=>`
+    <div class="alert-item ${a.cls}">
+      <div class="ai-top"><span class="ai-icon">${a.icon}</span><span class="ai-time">${a.time}</span></div>
+      <div class="ai-msg">${a.sym?`<span class="ai-sym">${a.sym}</span> — `:''}${a.msg}</div>
+    </div>`).join('');
+}
+
+function updateAlertBadge() {
+  const cnt = document.getElementById('alert-count');
+  const unread = document.getElementById('unread-badge');
+  const sAlerts = document.getElementById('s-alerts');
+  cnt.textContent = _alertCount;
+  cnt.style.display = _alertCount>0?'inline-block':'none';
+  if(unread) unread.textContent=`${_alertCount} new`;
+  if(sAlerts) sAlerts.textContent = _alertCount;
+}
+
+function filterNews(type, btn) {
+  document.querySelectorAll('#news-filters button').forEach(b=>b.style.opacity='0.5');
+  if(btn) btn.style.opacity='1';
+  renderNews(type);
+}
+
+let _alertBarTimer;
+function showAlertBar(news) {
+  const bar = document.getElementById('news-alert-bar');
+  const cls = news.type==='breaking'?'nal-breaking':news.type==='bullish'?'nal-good':news.type==='warning'?'nal-warn':'nal-info';
+  bar.className=`news-alert-bar show ${cls}`;
+  document.getElementById('nal-icon').textContent = news.icon;
+  document.getElementById('nal-headline').textContent = news.headline;
+  document.getElementById('nal-sub').textContent = `${news.source} • ${news.time} — ${news.symbols.length?'Affects: '+news.symbols.join(', '):'Market-wide'}`;
+  clearTimeout(_alertBarTimer);
+  _alertBarTimer = setTimeout(dismissAlertBar, 8000);
+}
+
+function dismissAlertBar() { document.getElementById('news-alert-bar').classList.remove('show'); }
+
+let _atTimer;
+function showAlertToast(news) {
+  const el = document.getElementById('alert-toast');
+  const cls = news.type==='breaking'?'at-b':news.type==='bullish'?'at-g':news.type==='warning'?'at-w':'at-i';
+  el.className=`alert-toast show ${cls}`;
+  document.getElementById('at-icon').textContent = news.icon;
+  document.getElementById('at-title').textContent = news.headline;
+  document.getElementById('at-body').textContent = news.body;
+  clearTimeout(_atTimer);
+  _atTimer = setTimeout(closeAlertToast, 7000);
+}
+
+function closeAlertToast() { document.getElementById('alert-toast').classList.remove('show'); }
+
+/* =========================================================
+   RENDER FUNCTIONS
+   ========================================================= */
+function renderTicker() {
+  const items = DB.stocks.map(s=>`<div class="t-item"><span class="t-sym">${s.symbol}</span><span class="t-px"> $${s.price.toFixed(2)}</span><span class="${s.change>=0?'up':'dn'}"> ${s.change>=0?'+':''}${s.change.toFixed(2)}%</span></div>`).join('');
+  document.getElementById('ticker').innerHTML=items+items;
+}
+
+function renderMarketTable() {
+  document.getElementById('market-tbody').innerHTML=DB.stocks.map(s=>`
+    <tr>
+      <td><div class="sn">${s.symbol}</div><div class="ss">${s.name}</div></td>
+      <td class="pc">$${s.price.toFixed(2)}</td>
+      <td class="cc ${s.change>=0?'up':'dn'}">${s.change>=0?'+':''}${s.change.toFixed(2)}%</td>
+      <td class="vc">${s.vol.toFixed(0)}K</td>
+      <td><canvas class="sparkline" id="sp-${s.symbol}"></canvas></td>
+      <td><button class="buy-b" onclick="openModal('${s.symbol}','buy')">BUY</button><button class="sel-b" onclick="openModal('${s.symbol}','sell')">SELL</button></td>
+    </tr>`).join('');
+  setTimeout(()=>DB.stocks.forEach(s=>spark(`sp-${s.symbol}`,s.history,s.change>=0)),10);
+}
+
+function renderMarketsPage() {
+  const el=document.getElementById('mkts-tbody');
+  if(!el) return;
+  el.innerHTML=DB.stocks.map(s=>`
+    <tr>
+      <td><div class="sn">${s.symbol}</div><div class="ss">${s.sector}</div></td>
+      <td class="pc">$${s.price.toFixed(2)}</td>
+      <td class="cc ${s.change>=0?'up':'dn'}">${s.change>=0?'+':''}${s.change.toFixed(2)}%</td>
+      <td style="color:var(--green);font-family:'IBM Plex Mono',monospace;font-size:13px">$${s.high.toFixed(2)}</td>
+      <td style="color:var(--red);font-family:'IBM Plex Mono',monospace;font-size:13px">$${s.low.toFixed(2)}</td>
+      <td class="vc">${s.vol.toFixed(0)}K</td>
+      <td><button class="buy-b" onclick="openModal('${s.symbol}','buy')">BUY</button><button class="sel-b" onclick="openModal('${s.symbol}','sell')">SELL</button></td>
+    </tr>`).join('');
+}
+
+function spark(id,data,pos) {
+  const c=document.getElementById(id); if(!c) return;
+  const ctx=c.getContext('2d'); c.width=74; c.height=28;
+  const mn=Math.min(...data),mx=Math.max(...data),rng=mx-mn||1;
+  ctx.beginPath();
+  data.forEach((v,i)=>{const x=(i/(data.length-1))*74,y=28-((v-mn)/rng)*24-2;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.strokeStyle=pos?'#00ff88':'#ff4060'; ctx.lineWidth=1.5; ctx.stroke();
+}
+
+function renderPortfolio() {
+  const el=document.getElementById('port-list');
+  if(!DB.portfolio.length){el.innerHTML='<div style="padding:28px;text-align:center;color:var(--muted);font-size:13px;">No holdings yet.<br>Buy stocks with your tokens!</div>';return;}
+  el.innerHTML=DB.portfolio.map(h=>{
+    const s=DB.stocks.find(x=>x.symbol===h.symbol);
+    const cur=s.price*h.qty,cost=h.avg_price*h.qty,pnl=cur-cost;
+    return `<div class="port-item">
+      <div><div class="pi-sym">${h.symbol}</div><div class="pi-qty">${h.qty} @ $${h.avg_price.toFixed(2)}</div></div>
+      <div style="text-align:right"><div class="pi-val">$${cur.toFixed(2)}</div><div class="pi-pnl" style="color:${pnl>=0?'var(--green)':'var(--red)'}">${pnl>=0?'+':''}$${pnl.toFixed(2)}</div></div>
+    </div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('s-tok').textContent=DB.tokens;
+  document.getElementById('h-tok').textContent=DB.tokens;
+  document.getElementById('tok-big').textContent=DB.tokens;
+  document.getElementById('tok-bar').style.width=`${(DB.tokens/10)*100}%`;
+  document.getElementById('tok-used').textContent=`${10-DB.tokens} used`;
+  let val=0,cost=0;
+  DB.portfolio.forEach(h=>{const s=DB.stocks.find(x=>x.symbol===h.symbol);val+=s.price*h.qty;cost+=h.avg_price*h.qty;});
+  const pnl=val-cost;
+  document.getElementById('s-portval').textContent=`$${val.toFixed(2)}`;
+  document.getElementById('s-pnl').textContent=`P&L: ${pnl>=0?'+':''}$${pnl.toFixed(2)}`;
+  document.getElementById('s-pnl').style.color=pnl>=0?'var(--green)':'var(--red)';
+  document.getElementById('s-trades').textContent=DB.trades.length;
+}
+
+function renderHistory() {
+  const el=document.getElementById('hist-list');
+  if(!DB.trades.length){el.innerHTML='<div style="padding:28px;text-align:center;color:var(--muted);">No trades yet.</div>';return;}
+  el.innerHTML=DB.trades.map(t=>{
+    const d=new Date(t.ts),hh=d.getHours().toString().padStart(2,'0'),mm=d.getMinutes().toString().padStart(2,'0'),ss=d.getSeconds().toString().padStart(2,'0');
+    return `<div class="h-row"><div style="font-family:'IBM Plex Mono',monospace;font-size:11px">${hh}:${mm}:${ss}</div><div><span class="typ t-${t.type.toLowerCase()}">${t.type}</span></div><div style="font-weight:700">${t.symbol}</div><div style="font-family:'IBM Plex Mono',monospace">${t.qty}</div><div style="font-family:'IBM Plex Mono',monospace">$${t.price.toFixed(2)}</div><div style="font-family:'IBM Plex Mono',monospace;color:var(--gold)">${t.tok>0?t.tok+' 🪙':'—'}</div></div>`;
+  }).join('');
+}
+
+/* =========================================================
+   TRADE MODAL — calls Backend.trade() with JWT
+   ========================================================= */
+let cSym='',cAct='buy';
+
+function openModal(sym,act) {
+  if(!_user){toast('Please sign in','er');return;}
+  cSym=sym; cAct=act;
+  const s=DB.stocks.find(x=>x.symbol===sym);
+  document.getElementById('m-title').textContent=act==='buy'?'🟢 Buy Stock':'🔴 Sell Stock';
+  document.getElementById('m-name').textContent=`${s.symbol} — ${s.name}`;
+  document.getElementById('m-price').textContent=`$${s.price.toFixed(2)}`;
+  document.getElementById('m-confirm').textContent=act==='buy'?'Buy':'Sell';
+  document.getElementById('m-confirm').className=`m-confirm m-${act}`;
+  document.getElementById('qty').value=1;
+  document.getElementById('m-msg').textContent='';
+  updCost();
+  document.getElementById('trade-modal').classList.add('open');
+}
+function closeModal(){document.getElementById('trade-modal').classList.remove('open');}
+function updCost(){
+  const qty=parseInt(document.getElementById('qty').value)||0;
+  const s=DB.stocks.find(x=>x.symbol===cSym);
+  document.getElementById('c-unit').textContent=`$${s.price.toFixed(2)}`;
+  document.getElementById('c-qty').textContent=qty;
+  document.getElementById('c-tot').textContent=`$${(qty*s.price).toFixed(2)}`;
+  document.getElementById('c-tok').textContent=`${Math.ceil(qty/5)} 🪙`;
+}
+
+async function execTrade() {
+  const qty=parseInt(document.getElementById('qty').value)||0;
+  if(qty<=0){document.getElementById('m-msg').textContent='Enter a valid quantity';return;}
+  const s=DB.stocks.find(x=>x.symbol===cSym);
+  // Backend call — JWT verification happens inside Backend.trade()
+  const res = await Backend.trade(_token, { symbol:cSym, action:cAct, qty, price:s.price });
+  if(!res.ok) {
+    if(res.status===401) { toast('Session expired — please login again','er'); closeModal(); doLogout(); return; }
+    document.getElementById('m-msg').textContent=`❌ ${res.error}`; return;
+  }
+  DB.tokens    = res.data.tokens;
+  DB.portfolio = res.data.portfolio;
+  DB.trades    = res.data.trades;
+  updateStats(); renderPortfolio(); renderHistory(); closeModal();
+  toast(`✅ ${cAct==='buy'?'Bought':'Sold'} ${qty} × ${cSym}`,'ok');
+}
+
+/* =========================================================
+   SESSION TIMER (silent — just watches expiry)
+   ========================================================= */
+function startTimer() {
+  if(_timerIv) clearInterval(_timerIv);
+  _timerIv = setInterval(async()=>{
+    const rem = _texp - Math.floor(Date.now()/1000);
+    if(rem<=0) { clearInterval(_timerIv); doLogout(); toast('⏱ Session expired','er'); return; }
+    if(rem===300) {
+      // Auto-refresh token silently
+      const r = await Backend.refresh(_token);
+      if(r.ok) { _saveSession(r.token); _token=r.token; _texp=await Backend.getExpiry(r.token); toast('🔄 Session refreshed','ok'); }
+    }
+  }, 1000);
+}
+
+/* =========================================================
+   NAVIGATION & LEARN
+   ========================================================= */
+function nav(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  if(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+  if(name==='history') renderHistory();
+  if(name==='markets') renderMarketsPage();
+  if(name==='news') { _alertCount=0; updateAlertBadge(); renderNews(); renderAlerts(); }
+}
+
+const LESSONS=[
+  {icon:'📈',title:'What is a Stock?',level:'lv-b',lvlName:'Beginner',desc:'Basics of equity ownership and capital markets.',
+   content:`<h2>📈 What is a Stock?</h2><p>A <strong>stock</strong> represents a fractional ownership stake in a company. When you buy shares, you become a <em>shareholder</em> — entitled to a share of profits and growth.</p><div class="hbox">💡 Apple has ~15 billion shares outstanding. Own 1,000 shares and you're a fractional owner of one of the world's most valuable companies.</div><p>Companies issue shares via an <strong>IPO (Initial Public Offering)</strong> to raise capital for growth. After listing, shares trade freely on exchanges like NYSE and NASDAQ driven by supply and demand.</p>`},
+  {icon:'💹',title:'Reading Charts',level:'lv-b',lvlName:'Beginner',desc:'Candlesticks, volume, trends, and chart patterns.',
+   content:`<h2>💹 Reading Stock Charts</h2><p>Charts visualize price movement over time. <strong>Candlestick charts</strong> show Open, High, Low, and Close for each period.</p><div class="hbox">🕯️ Green candle = price closed higher than open (bullish). Red = lower (bearish). Volume bars confirm the conviction behind moves.</div><p>Key patterns to recognize: <strong>uptrends</strong> (higher highs and higher lows), <strong>support levels</strong> (price floor), <strong>resistance levels</strong> (price ceiling), and breakouts above resistance on high volume.</p>`},
+  {icon:'⚖️',title:'Risk vs. Reward',level:'lv-b',lvlName:'Beginner',desc:'Balance potential gains against possible losses.',
+   content:`<h2>⚖️ Risk vs. Reward</h2><p>The core trade-off in investing: higher potential returns almost always come with higher risk. Your job is to find your personal balance.</p><div class="hbox">📌 A government bond: ~4% yield, very low risk. A high-growth tech stock: could 10x in 5 years — or drop 80%. Knowing this spectrum is essential.</div><p><strong>Manage risk through diversification</strong> — spread capital across different stocks, sectors, and asset classes so no single loss is catastrophic.</p>`},
+  {icon:'🔢',title:'Valuation Ratios',level:'lv-i',lvlName:'Intermediate',desc:'P/E, P/B, EV/EBITDA — is the stock cheap or expensive?',
+   content:`<h2>🔢 Valuation Ratios</h2><p><strong>Price-to-Earnings (P/E)</strong> is the most-used valuation metric: Price ÷ EPS. A P/E of 25 means you pay $25 per $1 of annual earnings.</p><div class="hbox">🧮 Tech stocks: P/E 30–80 (high growth priced in). Banks: P/E 8–12 (stable, slower growth). Always benchmark against the industry average.</div><p>Other key ratios: <strong>P/B</strong> (price-to-book value), <strong>PEG ratio</strong> (P/E ÷ growth rate — accounts for growth), and <strong>EV/EBITDA</strong> (enterprise value relative to operating profits).</p>`},
+  {icon:'📊',title:'Technical Analysis',level:'lv-i',lvlName:'Intermediate',desc:'RSI, MACD, moving averages and timing entries.',
+   content:`<h2>📊 Technical Analysis</h2><p>TA uses historical price and volume to forecast future price movements. Unlike fundamental analysis, TA ignores company financials.</p><div class="hbox">Key tools:<br>• <strong>Moving Averages</strong>: 50-day and 200-day MAs. Golden Cross (50 > 200) = bullish signal.<br>• <strong>RSI</strong>: 0–100. Above 70 = overbought, below 30 = oversold.<br>• <strong>MACD</strong>: Shows trend direction and momentum shifts.</div>`},
+  {icon:'🌐',title:'Macro & Cycles',level:'lv-a',lvlName:'Advanced',desc:'Interest rates, inflation, GDP and market phases.',
+   content:`<h2>🌐 Macro & Market Cycles</h2><p>Markets are deeply influenced by macroeconomic forces. Understanding them gives a crucial edge in positioning.</p><div class="hbox">🏦 Fed hikes rates → discount rates rise → growth stock valuations fall. Financial stocks and short-duration bonds often benefit from higher rates.</div><p>Market cycle: <strong>Accumulation → Markup → Distribution → Markdown</strong>. News events (like those in this platform's alerts) are often triggers that accelerate phase transitions.</p>`},
+];
+
+function renderLearnPage() {
+  document.getElementById('learn-grid').innerHTML=LESSONS.map((l,i)=>`
+    <div class="lc" onclick="openLesson(${i})">
+      <div class="lc-icon">${l.icon}</div>
+      <div class="lc-title">${l.title}</div>
+      <div class="lc-desc">${l.desc}</div>
+      <span class="lc-lvl ${l.level}">${l.lvlName}</span>
+    </div>`).join('');
+}
+
+function openLesson(i) {
+  const c=document.getElementById('learn-content');
+  c.classList.add('open');
+  c.innerHTML=LESSONS[i].content+`<button class="cl-btn" onclick="document.getElementById('learn-content').classList.remove('open')">✕ Close</button>`;
+  c.scrollIntoView({behavior:'smooth'});
+}
+
+/* ===== UTILS ===== */
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast'); t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+function authErr(msg){const e=document.getElementById('auth-err');e.textContent=msg;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),3500);}
+function switchTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',i===(tab==='login'?0:1)));
+  document.getElementById('login-form').style.display=tab==='login'?'block':'none';
+  document.getElementById('reg-form').style.display=tab==='register'?'block':'none';
+  document.getElementById('auth-err').classList.remove('show');
+}
+document.getElementById('trade-modal').addEventListener('click',e=>{if(e.target===document.getElementById('trade-modal'))closeModal();});
+</script>
+</body>
+</html>
